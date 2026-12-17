@@ -122,3 +122,7 @@ Stand 05.12.2026: alles OK.
 - PLA schrumpft (0,2–0,5 % laut Foren). Rastermaß nach dem Druck messen; `--quadrat` skaliert Muster und Raster gemeinsam.
 - Die Parallaxe-Korrektur nimmt senkrechte Werkzeugwände an. Linsenverzeichnung wird nicht korrigiert.
 - Nicht gebaut: Einmessen der tatsächlichen Modullagen aus Fotos (macht die Fugenfehler von etwa 0,6 mm unschädlich), Tisch in Roboterkoordinaten, Einleger selbst.
+
+## Lizenz
+
+© 2026 Leonard Böker. [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): nutzen, nachdrucken und verändern mit Namensnennung, aber nicht kommerziell. Kommerzielle Nutzung nur mit schriftlicher Zustimmung. Text: `LICENSE`.
