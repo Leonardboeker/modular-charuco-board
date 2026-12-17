@@ -1,0 +1,7 @@
+numpy
+opencv-contrib-python
+reportlab
+manifold3d
+matplotlib
+shapely
+pypdfium2

@@ -1,0 +1,8 @@
+# Druckdateien, Fotos und Planung bleiben lokal
+druck/
+00000.log
+__pycache__/
+# STLs sind generiert (python modul_3d.py --raster 6x4) und zu gross; nur Key und Probe ins Repo
+stl/*
+!stl/key.stl
+!stl/probe_key_mutter.stl
