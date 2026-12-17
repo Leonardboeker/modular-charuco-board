@@ -1,128 +1,161 @@
-# ChArUco-Board (Tisch + Werkzeugfoto) und Foto → Kontur
+# Modular ChArUco Board
 
-Stand 05.12.2026. Ein System für zwei Zwecke: Valldaura-Tisch und Werkzeug-Fotos für Einleger (Systainer³ S 76, innen 258 × 164 × 67 mm).
-Übersicht als Bild: `beispiel/module_vorschau.png`. Verbinder-Recherche: `recherche/reports/Seitenverbinder für gedruckte Module.md`.
+**English** · [Deutsch](README.de.md)
 
-## Konzept
+[![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc/4.0/)
+![Python 3](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
+![OpenCV](https://img.shields.io/badge/OpenCV-ArUco-5C3EE8?logo=opencv&logoColor=white)
+![3D printed](https://img.shields.io/badge/3D%20printed-PLA%20%2B%20PETG-orange)
 
-- **Jede Kachel/jedes Modul ist ein eigenes ChArUco-Board mit eigenem ID-Bereich** (DICT_5X5_1000). Die Software erkennt an den IDs, welches Modul sie sieht. Nichts muss exakt gestoßen werden.
-- **Raster:** `--raster` legt alle sichtbaren Module nominal ins 225-mm-Raster und rechnet eine Entzerrung aus allen Ecken. Die Keil-Keys ziehen die Module Kante an Kante, das Raster summiert sich laut Fehlerbudget aber auf etwa 0,6 mm (3σ) über den Tisch (Bericht, eigene Rechnung).
-- **Voll für den Tisch, frei für Werkzeuge.** Unter dem Werkzeug stört das Muster. A3-Papier: Modus `rahmen`. Module: ein oder zwei unbedruckte Module (`modul_leer_weiss.stl`) einsetzen.
+A **3D-printed, modular camera-calibration surface** built from 225 mm tiles. Every tile is its own ChArUco board with its own marker IDs, so a camera always knows which tile it is looking at. Tiles lock together on the underside with wedge-shaped butterfly keys, leaving the pattern side flat and uninterrupted.
 
-| Variante | Muster | Marker | max. Anzahl | Wann |
-|---|---|---|---|---|
-| A3-Papier `rahmen` / `voll` | 16 × 11 Quadrate (400 × 275 auf 420 × 297) | 88 | 11 | sofort druckbar, Schreibtisch |
-| 3D-Modul | 8 × 8 Quadrate (200 mm) auf 225 × 225 × 15 mm, 12,5 mm weißer Rand | 32 | 31 | Tisch, dauerhaft |
+The same system turns a phone photo of a tool lying on the board into a **true-scale outline (DXF + SVG in mm)**, for example to cut foam inserts.
 
-Quadrat 25 mm, Marker 18 mm, kleinste Markerzelle 2,57 mm (rund 6 Bahnen der 0,4er-Düse). Der Selbsttest liest das Muster auch noch, wenn die schwarze Fläche um 0,2 mm wächst oder schrumpft (Farbverlauf beim Druck).
+<p align="center">
+  <img src="docs/img/render_grid.jpg" width="88%" alt="Render of six assembled ChArUco modules">
+</p>
 
-## Dateien
+<table>
+  <tr>
+    <td width="50%"><img src="docs/img/render_pattern.jpg" alt="Pattern side of one module"></td>
+    <td width="50%"><img src="docs/img/render_underside.jpg" alt="Underside of one module"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Pattern side: 8 × 8 ChArUco squares, two colours in one print</sub></td>
+    <td align="center"><sub>Underside: ribs, key pockets, nut bosses, tile number</sub></td>
+  </tr>
+</table>
 
-| Datei | Zweck |
+## Highlights
+
+- **One board per tile.** 8 × 8 squares of 25 mm on a 225 × 225 × 15 mm module, dictionary `DICT_5X5_1000`, 32 markers per tile. Up to 31 tiles get unique IDs, so tiles never have to be placed in a fixed order.
+- **Flat pattern, joints underneath.** The pattern is printed face-down on a textured bed: as flat as the build plate and matte, with no reflections for the camera. Ribs, key pockets and nuts are all on the back.
+- **Wedge keys pull the tiles together.** The key flanks are angled at 15°. Tightening two M3 screws drives the key deeper and closes the joint (about 0.5 mm of joint per mm of travel). Nuts are dropped in during a print pause, so no heat inserts are needed.
+- **Blank tiles for tool photos.** Replace one or two tiles with unprinted ones (`modul_leer`). The tool sits on the blank area, the surrounding markers do the measuring.
+- **Paper version included.** A3 tiles as vector PDFs for desk tests, in `frame` (open centre) and `full` layouts.
+- **Self-test.** `selftest.py` checks the PDFs, module patterns, key fit, nut pockets, text legibility and the whole photo pipeline against synthetic photos with known geometry.
+
+## Real-world test (module T00)
+
+Printed on a Bambu Lab X1C with a 0.6 mm nozzle at 0.3 mm layers in matte PLA, photographed by hand with a phone at about 45°, then tested at reduced resolution and with added blur, noise and low contrast:
+
+| Condition | Markers | ChArUco corners | Residual after homography (RMS / max) |
+|---|---|---|---|
+| Original photo (7.2 px/mm) | 32/32 | 49/49 | 0.20 / 0.47 mm |
+| Half resolution (3.6 px/mm) | 32/32 | 49/49 | 0.19 / 0.51 mm |
+| 1.8 px/mm | 32/32 | 49/49 | 0.20 / 0.54 mm |
+| 1.3 px/mm | 28/32 | 41/49 | 0.28 / 1.04 mm |
+| Blur, noise σ 12, 35 % contrast | 30–32/32 | 46–49/49 | ≈ 0.20 mm |
+
+No marker was ever decoded with a wrong ID. Above roughly **2 px/mm** everything is found: a 12 MP photo of three modules (675 mm) gives about 6 px/mm, of six modules (1350 mm) about 3 px/mm.
+
+The smallest marker cell is 2.57 mm, about six lines of a 0.4 mm nozzle. With a 0.6 mm nozzle the marker corners round off slightly (on average 0.33 mm); the pipeline measures on the chessboard corners, which stay sharp.
+
+## The module
+
+<table>
+  <tr>
+    <td width="62%"><img src="docs/img/overview.png" alt="Layout overview"></td>
+    <td width="38%"><img src="docs/img/render_key.jpg" alt="Butterfly wedge key"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Layout of the 6 × 4 table, module underside, key and section through a joint</sub></td>
+    <td align="center"><sub>Butterfly key (PETG, 5.8 mm), two M3 × 8 socket-head screws</sub></td>
+  </tr>
+</table>
+
+| | A3 paper (`rahmen` / `voll`) | 3D module |
+|---|---|---|
+| Pattern | 16 × 11 squares (400 × 275 mm on A3) | 8 × 8 squares (200 mm) on 225 × 225 × 15 mm, 12.5 mm white margin |
+| Markers per tile | 88 | 32 |
+| Max. tiles with unique IDs | 11 | 31 |
+| Square / marker | 25 mm / 18 mm | 25 mm / 18 mm |
+| Use | print now, desk tests | permanent table surface |
+
+**Reference table: 6 × 4 modules = 1350 × 900 mm.** 24 modules (T00–T23, IDs 0–767), 76 keys, 152 screws M3 × 8 (ISO 4762), 240 nuts M3 (ISO 4032), 10 per module. About 240 g of PLA per module (210 g white + 25 g black), around 4 h 20 min each on a 0.6 mm nozzle.
+
+## Quick start
+
+```bash
+git clone https://github.com/Leonardboeker/modular-charuco-board.git
+cd modular-charuco-board
+pip install -r requirements.txt
+```
+
+**Generate files**
+
+```bash
+python charuco_kacheln.py                 # A3 PDFs -> pdf/
+python modul_3d.py --raster 6x4 --key     # module STLs T00..T23, blank module and key -> stl/
+python modul_3d.py --module 0 --probe     # a single module plus the key/nut test piece
+python selftest.py                        # check everything
+```
+
+**Photo → outline**
+
+Lay the tool flat on the blank area, keep the blank area and the surrounding markers in frame. Shoot from as high and as square-on as possible, with 2× or 3× zoom and diffuse light.
+
+```bash
+# A3 frame tile
+python werkzeug_kontur.py photo.jpg --hoehe 25 --offset 1.0 --ausrichten
+# 3D modules in a 4 x 3 grid, modules 5 and 6 blank
+python werkzeug_kontur.py photo.jpg --raster 4x3 --leer 5,6 --hoehe 25 --offset 1.0 --ausrichten
+```
+
+| Option | Meaning |
 |---|---|
-| `charuco_kacheln.py` | A3-PDFs (vektor, mm-genau), Profile `A3` und `MODUL` |
-| `pdf/charuco_A3_rahmen_T0-T8.pdf`, `..._voll_...pdf` | je 9 Seiten, Seite = Kachel T0…T8 |
-| `modul_3d.py` | STL-Generator für Module und Keys |
-| `stl/` | `modul_T00…T23_weiss.stl` + `_schwarz.stl`, `modul_leer_weiss.stl`, `key.stl`, `probe_key_mutter.stl` (alle in Drucklage). `_alt_eckverschluss/` ist der verworfene Eck-Drehverschluss. Im GitHub-Repo liegen nur `key.stl` und `probe_key_mutter.stl`; die Module erzeugt `python modul_3d.py --raster 6x4` |
-| `werkzeug_kontur.py` | Foto → Kontur (DXF + SVG in mm, Debug-Bild) |
-| `selftest.py` | Selbstcheck: PDFs, Modulmuster, Key-Passung, Pipeline mit bekanntem Rechteck |
-| `vorschau_module.py` | baut `beispiel/module_vorschau.png` |
-| `beispiel/` | **synthetische** Probefotos, deren Ausgaben, `module_vorschau.png` |
-| `recherche/` | Recherche Seitenverbinder (Notizen + Bericht) |
+| `--hoehe` | Tool thickness in mm; corrects parallax (needs the focal length from EXIF or `--f35`). Without it the error is about 5 mm for a 25 mm tool at 1 m. |
+| `--offset` | Clearance all round, on its own DXF layer `KONTUR_OFFSET` |
+| `--ausrichten` | Rotate the longest side onto X; origin is always bottom left |
+| `--quadrat` | Measured square size after printing (nominal 25 mm), scales pattern and grid together |
 
-## Zielgeometrie Tisch
+Output next to the photo: `_kontur.dxf`, `_kontur.svg` and `_debug.jpg` (green = outline, blue = offset).
 
-- **6 × 4 Module = 1350 × 900 mm**, 24 Module (T0…T23, IDs 0…767). Neu erzeugen: `python modul_3d.py --raster 6x4`.
-- Die Tischplatte steht in der Rhino-Datei der Zelle mit 1263,8 × 899,7 mm; vor Ort ist das **nicht gemessen**. In der Tiefe passen genau 4 Module. In der Breite stehen 6 Module je 43 mm über; 5 Module (1125 mm) würden 139 mm frei lassen. Ist der Tisch anders: `--raster` ändern, bis 31 Module reichen die IDs.
-- Stückliste 6 × 4: 24 Module, **76 Keys, 152 Schrauben M3×8 (ISO 4762), 240 Muttern M3 (ISO 4032 / DIN 934)**, 10 je Modul (8 für Keys, 2 zum Anschrauben), beim Druck eingelegt.
-- Das Raster liegt vollflächig auf der Tischplatte. Ebenheit kommt aus Auflage und Platte, nicht aus dem Verbinder (Bericht).
+<table>
+  <tr>
+    <td width="50%"><img src="docs/img/tool_contour_debug.jpg" alt="Debug output of the outline pipeline"></td>
+    <td width="50%"><img src="docs/img/a3_frame_tile.png" alt="A3 frame tile PDF"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Pipeline debug image on a synthetic photo (120 × 50 mm test rectangle, measured within ±0.3 mm)</sub></td>
+    <td align="center"><sub>A3 frame tile: open centre for the tool, 100 mm scale bar to check the print</sub></td>
+  </tr>
+</table>
 
-## 3D-Module drucken
+## Printing
 
-Modul: 224,9 × 224,9 × 15 mm, unten verrippt (Rand 3 mm, Rippen alle 75 mm), Deckhaut 2,4 mm, Muster 0,6 mm tief eingelegt. Etwa 180 cm³ weiß + 17 cm³ schwarz, **rund 240 g PLA** je Modul, 24 Module ≈ 6 kg.
+1. Load `modul_Txx_weiss.stl` and `modul_Txx_schwarz.stl` **together** as one object with two parts: `_weiss` in white, `_schwarz` in black.
+2. The STLs are already in **print orientation, pattern face-down**. Nothing needs supports.
+3. Tested settings: 0.6 mm nozzle, 0.3 mm layers, matte PLA, 6 walls, 15 % infill, textured PEI plate, 6 mm brim against warping in the corners.
+4. **Add a pause at 5.6 mm** and drop 10 M3 nuts flat into the hex pockets. The pause sits one layer before the bridge over the nuts.
+5. Keys: `key.stl` in PETG, flat, 100 % infill.
+6. **Test first:** print `probe_key_mutter.stl` (two edge blocks with one pocket each) and one key. The joint must close and the key should end 0.2–0.6 mm below the underside. If it sticks out, raise `FIT` in `modul_3d.py`; if it bottoms out before the joint closes, lower it.
 
-1. In OrcaSlicer (Hausstandard) `modul_Txx_weiss.stl` und `modul_Txx_schwarz.stl` **zusammen** laden, Frage „als ein Objekt mit mehreren Teilen" mit Ja, Teil `_schwarz` schwarzes, `_weiss` weißes Filament.
-2. **Druckpause für die Muttern:** `orca_slice.py … --pause 5.6`, also nach der Schicht 5,4 (0,3er) bzw. 5,6 (0,2er). Die Taschen gehen bis 6,0. Die Pause liegt bewusst eine Schicht vor der Brücke: Die Mutter (2,4 mm) liegt dann schon ganz in der 2,6–2,8 mm tiefen offenen Tasche, die nächste Schicht druckt nur Wände um sie, erst danach kommt die Brücke. Das stimmt auch dann, wenn Orca die Schicht um eins anders zählt. Im Fenster geht es per Rechtsklick am Schichtregler. In der Pause 10 Muttern M3 flach einlegen (Pinzette, plan in der Tasche), weiterdrucken.
-3. Die STLs liegen schon in **Drucklage: Muster nach unten.** So wird die Musterseite so eben wie das Bett und auf der Texturplatte matt (keine Spiegelung für die Kamera). Die Rippen und die Key-Taschen sind oben, nichts braucht Stützen. Die Taschen stehen auf vollem Material, nur über den Muttern wird gebrückt.
-4. Geslict mit 0,6er-Düse, 0,3 mm Schicht, matt-PLA, **6 Wände** (Leo: mindestens 6 Linien um die Muttern; die Sockel der Anschraub-Muttern sind dafür 14 mm dick), 15 % Füllung, ohne Prime Tower, Texturplatte. Statt Modifier gilt das für das ganze Teil: Wände und Rippen sind ohnehin dünn, es kostet kaum Material. Fertig geslict: `druck/modul_T07_X1C06_PLAMatte.gcode.3mf` (ein Objekt, Weiß + Schwarz, 4 h 22 min, 210 g + 25 g, Pause drin).
-5. Keys: `key.stl` in **PETG**, flach, 100 % Füllung, 76 Stück für 6 × 4.
-6. **Erst testen, in zwei Stufen:**
-   - `probe_key_mutter.stl` (zwei Randblöcke 30 × 50 × 15 mm mit je einer Keil-Tasche und Mutter, gleiche Pause) + 1 `key.stl`. Fertig geslict: `druck/probe_key_mutter_X1C06_PLAMatte.gcode.3mf` (X1C 0,6er Düse, Pause drin). Prüfen: Blöcke mit dem Muster nach unten 0,3 mm auseinander legen, Key von oben (= Unterseite) einlegen, Schrauben anziehen. Die Fuge muss zugehen und der Key danach 0,2–0,6 mm hinter der Unterseite sitzen. Steht er über, `FIT` in `modul_3d.py` erhöhen (0,05 mehr senkt ihn um etwa 0,2 mm). Liegt er auf dem Boden auf, bevor die Fuge zu ist, `FIT` verringern.
-   - Passt das: Probefeld T00 + T01 + 2 Keys, Fuge und Ebenheit messen (Testliste im Bericht, Punkte 1–5), dann erst die Serie.
-   - Ändert sich ein Spiel, nur die Konstanten in `modul_3d.py` anpassen und neu erzeugen, `selftest.py` laufen lassen.
+**Assembly:** pattern face-down on a clean, flat table, push the modules together, insert the keys, tighten both screws of each key alternately, flip the whole grid.
 
-## Seitenverbinder (Schmetterlings-Key mit Keil)
+## Files
 
-- **Keys sitzen auf der Unterseite (Leo 06.12.2026):** Die Musterseite bleibt durchgehend geschlossen, keine Tasche, kein Schraubenkopf im Bild.
-- Doppel-Schwalbenschwanz, 5,8 mm dick, an der breiten Seite Hals 10 mm, Flügel 10 mm, Flanken 30° im Grundriss. Je Kante 2 Keys, 40 mm von den Ecken.
-- **Keil (Leo 06.12.2026):** Die Flanken stehen 15° schräg, der Key ist an der Unterseite breiter. Beim Anziehen wandert er tiefer in die Tasche und zieht beide Module zur Fuge: je mm Weg schließt sich die Fuge um etwa 0,5 mm. Hinter dem Key sind 0,8 mm Luft, das reicht für 0,43 mm offene Fuge. Er sitzt 0,4 mm hinter der Unterseite, das Raster liegt also auf den Rippen und kippelt nicht. Das Flügelende hat 0,8 mm Luft, damit es nicht auseinanderdrückt.
-- Die **Lage bestimmen jetzt die Modulkanten**, nicht mehr das Spiel im Key: Der Keil zieht Kante an Kante. Deshalb sind alle Taschen gleich (vorher Press- und Gleitsitz), und die Module sind nur noch 0,1 mm kleiner als das Raster (vorher 0,3). Das Rastermaß ist damit die echte Modulbreite. Nach dem ersten ganzen Modul nachmessen und bei Bedarf `GAP` anpassen.
-- **Montage mit dem Muster nach unten:** Module mit der Musterseite auf einen ebenen, sauberen Tisch legen (Decke drunter gegen Kratzer) und von Hand zusammenschieben, Keys einlegen, je Key zwei M3×8 durch die Senkungen in die eingedruckten Muttern, abwechselnd anziehen. Dann das ganze Raster umdrehen. Lösen: umdrehen, Schrauben raus, Key heraushebeln. Ein einzelnes Modul lässt sich nicht mehr an Ort und Stelle tauschen.
-- **Zylinderkopf (ISO 4762), nicht Senkkopf** (Leo 05.12.2026 bestätigt): Der flache Kopf drückt den Key nur nach unten, die Lage bestimmen die Keil-Flanken und die Modulkanten. Ein Senkkopf zentriert auf das Loch und würde gegen die Flanken ziehen; sein Konus spaltet außerdem den 5,8 mm dünnen Key leichter. Der Kopf sitzt in der 3,2 mm tiefen Senkung im Key.
-- Mutter statt Ruthex (Leo 05.12.2026): Über jedem Taschenboden liegt 2 mm Material, dahinter eine Sechskanttasche SW 5,8 × 3,2 mm (Ecken R0,4, Maße nach `_standards/3d-druck/SCHRAUBLOECHER.md`). Die Schraube zieht die Mutter gegen diese 2 mm; angezogen ragt die Spitze 0,2 mm aus der Mutter (voller Eingriff), vor dem Anziehen greift sie noch 1,8 mm. Das Loch endet 2,4 mm unter der Musterseite. Kein Lötkolben, nichts dreht mit.
-- **Anschrauben von unten (Leo 06.12.2026):** zwei Muttern M3 auf den Rippen links und rechts der Modulnummer, 75 mm Abstand, mittig, in 14-mm-Sockeln (6 Wandlinien). Gleiche Höhe wie die Key-Muttern, also dieselbe Pause. Schraube von unten durch 9 mm Sockel, Länge = Dicke des Halters + 11 bis 12,5 mm (mit Scheiben passend machen). Das Loch endet 2,4 mm unter dem Muster. Das Material zwischen Mutter und Schraubenkopf wird nach der Pause gebrückt: für eine Halterung reicht das, als Last nicht gemessen.
-- **Fasen statt Stufen (Leo 06.12.2026):** 0,4 mm × 45° an der Musterkante der Module (liegt im Druck am Bett), am Rand der Key-Taschen und an der schmalen Seite des Keys. Ersetzt die frühere Elefantenfuß-Stufe. Dazu: **2-mm-Fase** zwischen Rippen, Rand, Sockeln und Deckhaut (im Druck nach oben schmaler, also ohne Überhang), **R1** an den zwei Ecken, an denen jede Key-Tasche die Modulkante trifft (Keilflanken unverändert) und **0,6-mm-Fase** am Eingang der Anschraub-Löcher, damit die Schraube von selbst hineinrutscht.
-- Verrundet: Key-Ecken R1,5 an der schmalsten Stelle (Taschen auf derselben Keilfläche plus 0,05 Spiel), Modulecken R3, Rippenzellen R2, Muttertaschen R0,4. Scharf bleibt nur das ChArUco-Muster, weil die Kamera genau diese Ecken misst.
-- Warum so und nicht anders (Bericht): Magnete, Snap-Fit und Drehverschluss haben keine belegte Praxis oder kriechen. Nut-Feder über die ganze Kante lässt sich im Raster nicht montieren. Schrauben brauchen mehr als 6 mm Material, deshalb 15 mm verrippte Module.
+| File | Purpose |
+|---|---|
+| `charuco_kacheln.py` | A3 PDFs (vector, mm-accurate), board profiles `A3` and `MODUL` |
+| `modul_3d.py` | STL generator for modules, blank module, key and test piece (manifold3d) |
+| `werkzeug_kontur.py` | Photo → outline (DXF + SVG in mm, debug image) |
+| `selftest.py` | Self-test of PDFs, patterns, key fit and the full pipeline |
+| `test_erkennung_druck.py` | Detection test on real photos of a printed module |
+| `vorschau_module.py` | Builds the layout overview image |
+| `pdf/` | Ready-to-print A3 tiles T0–T8 |
+| `stl/` | `key.stl` and `probe_key_mutter.stl`; module STLs are generated (about 650 MB for 6 × 4) |
+| `beispiel/` | Synthetic test photos and their outputs |
+| `recherche/` | Research on edge connectors for printed tiles (German) |
 
-## Unterseite: Logo und Name
+The full design notes, tolerances and rationale are in the [German README](README.de.md).
 
-In der mittleren Zellspalte jedes Moduls, von oben nach unten: Logo | Modulnummer (`T07`) | `ChArUco-Raster` und ID-Bereich, je in eigener Zelle (Leo 05.12.2026), **schwarz und flächenbündig** 0,6 mm tief in der Deckhaut (Leo 06.12.2026; liegt in `_schwarz.stl`, auch beim leeren Modul). In Drucklage sind das die obersten zwei Schichten der Deckhaut; dreht man das Modul um, liest sie sich richtig. Das leere Modul trägt `LEER`. Name ändern: `NAME` in `modul_3d.py`. Logo: `#1_Website/CI/LOGO.svg` (Pfade in `LOGO_D` übernommen). Der Selbsttest prüft Lesrichtung, Lage in den Zellen, Punzen ≥ 0,6 mm und Striche ≥ 0,8 mm.
+## Limits
 
-## Acryl obendrauf?
+- So far only module T00 has been printed and tested with real photos. Keys, joints and a full grid have not been verified in print yet; the photo-to-outline runs are synthetic.
+- Key dimensions and clearances are starting values from research, not an established standard. PLA shrinks by roughly 0.2–0.5 %: measure the printed grid and pass `--quadrat`.
+- Parallax correction assumes vertical tool walls. Lens distortion is not corrected.
 
-**Entschieden (Leo 05.12.2026): kein Acryl.** Das Austauschbare ist schon das Modul. Ein zerkratztes Modul druckst du für etwa 240 g PLA neu, die IDs bleiben dieselben. Eine lose Acrylscheibe über dem Raster wäre möglich, hat aber drei Haken:
-- Glänzendes Acryl spiegelt Lampen in die Kamera, dann fehlen Marker.
-- Das Muster liegt 2–3 mm unter der Oberfläche, die Werkzeugauflage also höher (als `--hoehe` mitgeben).
-- Bei schrägem Blick verschiebt die Brechung das Muster um grob 0,3 mm (3 mm Acryl, 20°; eigene Abschätzung).
+## License
 
-Wenn doch: einseitig mattes Acryl mit der matten Seite nach oben testen, oder entspiegeltes.
-
-## A3-Papier drucken (für Schreibtisch-Tests sofort)
-
-1. A3, **„Tatsächliche Größe" / 100 %**, mattes Papier.
-2. 100-mm-Balken unten links nachmessen, bei Abweichung `--quadrat <gemessen>`.
-3. Auf eine starre, ebene Platte kleben (3 mm Forex/MDF/Dibond).
-
-## Foto → Kontur
-
-Foto: Werkzeug flach auf die freie Fläche, die ganze freie Fläche samt umgebenden Markern im Bild. Handy möglichst senkrecht darüber, weit weg und mit 2×/3× Tele. Diffuses Licht, kein Blitz.
-
-```powershell
-cd charuco
-# A3-Rahmenkachel
-python werkzeug_kontur.py foto.jpg --hoehe 25 --offset 1.0 --ausrichten
-# 3D-Module, Raster 4 x 3, Module 5 und 6 unbedruckt
-python werkzeug_kontur.py foto.jpg --raster 4x3 --leer 5,6 --hoehe 25 --offset 1.0 --ausrichten
-```
-
-- `--hoehe`: Werkzeugdicke in mm (Messschieber), rechnet die Parallaxe heraus. Braucht die Brennweite aus EXIF oder `--f35`. Ohne Korrektur liegt der Fehler bei 25 mm Dicke und 1 m Abstand bei etwa 5 mm.
-- `--offset`: Spiel rundum, eigene DXF-Ebene `KONTUR_OFFSET`.
-- `--ausrichten`: längste Seite auf X. Der Ursprung ist immer die linke untere Ecke.
-- Bei Modulen zählt der 12,5-mm-Rand mit den Keys nicht zur Werkzeugfläche. Liegen zwei leere Module nebeneinander, sitzen in ihrer Fuge Keys: diese weiß drucken, sonst erscheinen sie als Objekt.
-- Ausgabe neben dem Foto: `_kontur.dxf`, `_kontur.svg`, `_debug.jpg` (grün = Kontur, blau = Offset). Das Skript meldet, ob die Kontur in die S 76 passt.
-
-## Selbsttest
-
-```powershell
-python selftest.py                  # alles prüfen
-python selftest.py --foto-schreiben # zusätzlich die synthetischen Probefotos nach beispiel/
-```
-
-Stand 05.12.2026: alles OK.
-- Rechteck 120 × 50 mm, gemessen auf ±0,3 mm. Abstand zur Sollkontur 0,5–0,8 mm, davon das meiste Eckenrundung.
-- Bei den Modulen sind die Module im Test zufällig um ±0,2 mm verschoben.
-- Muster bleibt lesbar bei ±0,2 mm Farbkante.
-- Key-Passung, Montage von oben, Muttertasche (Schichtgrenze, Wandstärke, Schraubeneingriff) und Beschriftung stimmen am Modell.
-
-## Grenzen und Ungeprüftes
-
-- **Nichts davon ist gedruckt oder mit einem echten Foto getestet.** Alle Probeläufe sind synthetisch.
-- Key-Maße, Spiele und Flankenwinkel sind Startwerte aus dem Bericht, keine belegte Norm. Verzug einer 225-mm-Platte ist in keiner Quelle gemessen. Der Testdruck entscheidet.
-- PLA schrumpft (0,2–0,5 % laut Foren). Rastermaß nach dem Druck messen; `--quadrat` skaliert Muster und Raster gemeinsam.
-- Die Parallaxe-Korrektur nimmt senkrechte Werkzeugwände an. Linsenverzeichnung wird nicht korrigiert.
-- Nicht gebaut: Einmessen der tatsächlichen Modullagen aus Fotos (macht die Fugenfehler von etwa 0,6 mm unschädlich), Tisch in Roboterkoordinaten, Einleger selbst.
-
-## Lizenz
-
-© 2026 Leonard Böker. [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): nutzen, nachdrucken und verändern mit Namensnennung, aber nicht kommerziell. Kommerzielle Nutzung nur mit schriftlicher Zustimmung. Text: `LICENSE`.
+© 2026 Leonard Böker. Licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): you may use, print, share and adapt it with attribution, but **not for commercial purposes**. Commercial use requires written permission. See [`LICENSE`](LICENSE).
